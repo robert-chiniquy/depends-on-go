@@ -84,19 +84,36 @@ func (pm *procManager) spawn(ctx context.Context, name string, dep dep, baseDir 
 		return nil, err
 	}
 
-	// If log pattern matching is needed and stdout isn't already piped via FD spec,
-	// set up pipes for scanning.
+	// If log pattern matching is needed, pipe whichever streams aren't
+	// already assigned (by FD specs) and merge them concurrently.
+	// io.MultiReader is wrong here: it reads the first reader to EOF
+	// before starting the second, so stderr patterns are invisible
+	// until stdout closes.
 	if dep.WaitFor.LogPattern != "" && p.logReader == nil {
-		var err error
-		p.stdoutPipe, err = cmd.StdoutPipe()
-		if err != nil {
-			return nil, fmt.Errorf("dependency %q: stdout pipe: %w", name, err)
+		pr, pw := io.Pipe()
+		var wg sync.WaitGroup
+
+		if cmd.Stdout == nil {
+			stdoutPipe, err := cmd.StdoutPipe()
+			if err != nil {
+				return nil, fmt.Errorf("dependency %q: stdout pipe: %w", name, err)
+			}
+			p.stdoutPipe = stdoutPipe
+			wg.Add(1)
+			go func() { defer wg.Done(); _, _ = io.Copy(pw, stdoutPipe) }()
 		}
-		p.stderrPipe, err = cmd.StderrPipe()
-		if err != nil {
-			return nil, fmt.Errorf("dependency %q: stderr pipe: %w", name, err)
+		if cmd.Stderr == nil {
+			stderrPipe, err := cmd.StderrPipe()
+			if err != nil {
+				return nil, fmt.Errorf("dependency %q: stderr pipe: %w", name, err)
+			}
+			p.stderrPipe = stderrPipe
+			wg.Add(1)
+			go func() { defer wg.Done(); _, _ = io.Copy(pw, stderrPipe) }()
 		}
-		p.logReader = io.MultiReader(p.stdoutPipe, p.stderrPipe)
+
+		go func() { wg.Wait(); _ = pw.Close() }()
+		p.logReader = pr
 	}
 
 	// Defaults: inherit parent if nothing else set.
