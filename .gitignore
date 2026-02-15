@@ -1,0 +1,32 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# Coverage
+*.out
+coverage.html
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project meta-docs (local only, not committed)
+DATA_SOURCES.md
+LEARNINGS.md
+GLOSSARY.md
+TODO.md
+DEMO.md
+reports/

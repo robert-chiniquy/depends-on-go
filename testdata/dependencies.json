@@ -1,0 +1,19 @@
+{
+  "echo": {
+    "cmd": ["echo", "hello"],
+    "wait_for": {"exit_code": 0, "timeout": "5s"}
+  },
+  "sleeper": {
+    "cmd": ["sleep", "60"],
+    "wait_for": {"timeout": "1s"}
+  },
+  "chain_a": {
+    "cmd": ["echo", "a"],
+    "wait_for": {"exit_code": 0, "timeout": "5s"}
+  },
+  "chain_b": {
+    "cmd": ["echo", "b"],
+    "depends": ["chain_a"],
+    "wait_for": {"exit_code": 0, "timeout": "5s"}
+  }
+}

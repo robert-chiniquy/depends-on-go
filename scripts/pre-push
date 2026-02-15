@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "pre-push: running vet + lint + tests..."
+
+go vet ./...
+golangci-lint run ./...
+go test -count=1 -timeout=60s ./...
+
+echo "pre-push: all checks passed"
